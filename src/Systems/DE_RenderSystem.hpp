@@ -31,6 +31,7 @@ namespace de {
 	class Material;
 	class TransformBuffer;
 	class IndirectCommandBuffer;
+	class Mesh;
 
 
 	class RenderSystem {
@@ -84,6 +85,10 @@ namespace de {
 
 		std::vector<GPUTransformData> transforms_;
 		std::vector<vk::DrawIndexedIndirectCommand> indirectCommands_;
+
+		std::unordered_map<const Mesh*, uint32_t> meshToBatch_;   
+		std::vector<std::vector<const GameObject*>> batchObjects_;
+		std::vector<GPUTransformData> scratch_;                   
 	};
 
 }

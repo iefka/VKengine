@@ -12,7 +12,9 @@
 #include"SSBO/DE_TransformBuffer.hpp"
 #include"DE_IndirectCommandBuffer.hpp"
 #include<ranges>
-
+#include<numeric>
+#include<iostream>
+#include<chrono>
 #include<vector>
 
 namespace de {
@@ -39,75 +41,105 @@ namespace de {
 		geometryPool_ = &geometryPool;
 	}
 
-	void RenderSystem::renderGameObjects(const FrameInfo& frameInfo){
-		DE_ASSERT(transformBuffer_ && indirectBuffer_ && defaultMaterial_);
-		const auto pipelineLayout = *graphicsPipeline_->getLayout();
-		const auto pipeline = *graphicsPipeline_->getPipeline();
-		const auto cmd = frameInfo.commandBuffer;
-		transforms_.clear();
-		indirectCommands_.clear();
+void RenderSystem::renderGameObjects(const FrameInfo& frameInfo) {
+    DE_ASSERT(transformBuffer_ && indirectBuffer_ && defaultMaterial_);
 
-		cmd.bindPipeline(vk::PipelineBindPoint::eGraphics,pipeline);
+    const auto pipelineLayout = *graphicsPipeline_->getLayout();
+    const auto pipeline = *graphicsPipeline_->getPipeline();
+    const auto cmd = frameInfo.commandBuffer;
 
-		if (geometryPool_) {
-			geometryPool_->bind(frameInfo.commandBuffer);
-		}
+    transforms_.clear();
+    indirectCommands_.clear();
+    meshToBatch_.clear();
+    batchObjects_.clear();
 
-		uint32_t instanceIndex = 0;
-		for (auto& kv : frameInfo.gameObjects) {
+	auto t0 = std::chrono::steady_clock::now();
 
-			auto& object = kv.second;
-			if (!object.mesh) continue;
+    //mesh group
+    for (auto& kv : frameInfo.gameObjects) {
+        auto& object = kv.second;
+        if (!object.mesh) continue;
 
-			const auto normalMatrix = object.transform.normalMatrix();
-			const auto modelMatrix = object.transform.mat4();
-			const auto& subMeshes = object.mesh->getSubMeshes();
-			
-			for (size_t i = 0; i < subMeshes.size(); ++i){
-				const Material* material = (i < object.materialsByMesh_.size() && object.materialsByMesh_.at(i)) ?
-					object.materialsByMesh_.at(i).get() : defaultMaterial_.get();
+        auto [it, inserted] = meshToBatch_.try_emplace(object.mesh.get(),
+            static_cast<uint32_t>(batchObjects_.size()));
+        if (inserted) batchObjects_.emplace_back();
+        batchObjects_[it->second].push_back(&object);
+    }
 
-				transforms_.push_back(GPUTransformData{
-					.modelMatrix = modelMatrix,
-					.normalMatrix = normalMatrix,
-					.materialIndex = material->getMaterialIndex(frameInfo.frameIndex)
-				});
-				indirectCommands_.push_back(object.mesh->getIndirectCommand(
-					static_cast<uint32_t>(i), instanceIndex)
-				);
-				++instanceIndex;
-			}
-		}
+	auto t1 = std::chrono::steady_clock::now();
+    // -instance and command
+    for (auto& [meshPtr, batchIndex] : meshToBatch_) {
+        Mesh& mesh = *const_cast<Mesh*>(meshPtr);      
+        const auto& objects = batchObjects_[batchIndex];
 
-	
-		transformBuffer_->upload(frameInfo.frameIndex, transforms_);
-		indirectBuffer_->upload(frameInfo.frameIndex, indirectCommands_);
-		
+        const uint32_t subMeshCount = static_cast<uint32_t>(mesh.getSubMeshes().size());
+        if (subMeshCount == 0) continue;
 
-		std::array<vk::DescriptorSet, kSlots.size()> sets{};
-		sets[std::to_underlying(SetSlot::eGlobal)] = frameInfo.descriptorSet;
-		sets[std::to_underlying(SetSlot::eTextures)] = materialDescriptorSet_;
-		sets[std::to_underlying(SetSlot::eMaterialData)] = materialBufferDescriptorSet_;
-		sets[std::to_underlying(SetSlot::eTransforms)] =  
-			transformBuffer_->getDescriptorSet(frameInfo.frameIndex);
-		
-		for (uint32_t i = 0; i < kSlots.size(); ++i) {
-			DE_ASSERT(sets[i]);
-		}
+        //once per obj
+        scratch_.clear();
+        scratch_.reserve(objects.size());
+        for (const GameObject* object : objects) {
+            scratch_.push_back(GPUTransformData{
+                .modelMatrix  = object->transform.mat4(),
+                .normalMatrix = object->transform.normalMatrix()
+            });
+        }
 
-		bindSets(cmd, pipelineLayout, sets);
+        for (uint32_t s = 0; s < subMeshCount; ++s) {
+            const uint32_t firstInstance = static_cast<uint32_t>(transforms_.size());
 
-		if (!indirectCommands_.empty()) {
-				
-			frameInfo.commandBuffer.drawIndexedIndirect(
-				indirectBuffer_->getBuffer(frameInfo.frameIndex),
-				0,
-				static_cast<uint32_t>(indirectCommands_.size()),
-				sizeof(vk::DrawIndexedIndirectCommand)
-			);
-		}
+            for (size_t i = 0; i < objects.size(); ++i) {
+                const GameObject* object = objects[i];
+                const Material* material =
+                    (s < object->materialsByMesh_.size() && object->materialsByMesh_[s])
+                        ? object->materialsByMesh_[s].get()
+                        : defaultMaterial_.get();
 
+                GPUTransformData t = scratch_[i];
+                t.materialIndex = material->getMaterialIndex(frameInfo.frameIndex);
+                transforms_.push_back(t);
+            }
+
+            auto command = mesh.getIndirectCommand(s, firstInstance);
+            command.setInstanceCount(static_cast<uint32_t>(objects.size()));
+            indirectCommands_.push_back(command);
+        }
+    }
+
+    DE_ASSERT(std::accumulate(indirectCommands_.begin(), indirectCommands_.end(), 0u,
+        [](uint32_t sum, const vk::DrawIndexedIndirectCommand& c) { return sum + c.instanceCount; })
+        == transforms_.size());
+
+    cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+    if (geometryPool_) geometryPool_->bind(frameInfo.commandBuffer);
+
+	auto t2 = std::chrono::steady_clock::now();
+    transformBuffer_->upload(frameInfo.frameIndex, transforms_);
+    indirectBuffer_->upload(frameInfo.frameIndex, indirectCommands_);
+	auto t3 = std::chrono::steady_clock::now();
+
+	static int frame = 0;
+	if (++frame % 60 == 0) {
+		auto us = [](auto a, auto b) {
+			return std::chrono::duration_cast<std::chrono::microseconds>(b - a).count(); };
+		std::cout << "group=" << us(t0,t1) << "us build=" << us(t1,t2)
+				<< "us upload=" << us(t2,t3) << "us\n";
 	}
+
+    std::array<vk::DescriptorSet, kSlots.size()> sets{};
+    sets[std::to_underlying(SetSlot::eGlobal)]      = frameInfo.descriptorSet;
+    sets[std::to_underlying(SetSlot::eTextures)]    = materialDescriptorSet_;
+    sets[std::to_underlying(SetSlot::eMaterialData)] = materialBufferDescriptorSet_;
+    sets[std::to_underlying(SetSlot::eTransforms)]  = transformBuffer_->getDescriptorSet(frameInfo.frameIndex);
+    for (uint32_t i = 0; i < kSlots.size(); ++i) DE_ASSERT(sets[i]);
+    bindSets(cmd, pipelineLayout, sets);
+
+    if (!indirectCommands_.empty()) {
+        cmd.drawIndexedIndirect(indirectBuffer_->getBuffer(frameInfo.frameIndex),
+            0, static_cast<uint32_t>(indirectCommands_.size()),
+            sizeof(vk::DrawIndexedIndirectCommand));
+    }
+}
 
 	void RenderSystem::createPipeline(const vk::Extent2D extent, 
 		const std::span<const vk::DescriptorSetLayout> descriptorSetLayouts,

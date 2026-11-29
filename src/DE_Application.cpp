@@ -221,7 +221,7 @@ void Application::initGameObjects() {
 	torusKnot.transform.translation.y = 2.3f;
 	gameObjects.emplace(torusKnot.getId(), std::move(torusKnot));
 	
-#if 1
+#if 0
 	auto galleryModel = de::Mesh::loadFromFile(*geometryPool, "assets/HWY_Galleri/161122_HWY_Galleri.obj");
 	auto gallery = de::GameObject::createGameObject();
 	gallery.mesh = std::move(galleryModel->mesh);
@@ -252,18 +252,32 @@ void Application::initGameObjects() {
 
 #if 1
 	auto dragonModel = de::Mesh::loadFromFile(*geometryPool, "assets/dragon/dragon.obj");
-	auto dragon = de::GameObject::createGameObject();
-	dragon.mesh = std::move(dragonModel->mesh);
-	dragon.materialsByMesh_ = materialManager_->resolveMaterials(
+	std::shared_ptr<de::Mesh> sharedDragonMesh = std::move(dragonModel->mesh);
+	auto resolvedDragonMaterials = materialManager_->resolveMaterials(
 		dragonModel->materials,
 		dragonModel->defaultMaterialIDs,
 		dragonModel->mtlBaseDir
 	);
+	auto dragon = de::GameObject::createGameObject();
+	dragon.mesh = sharedDragonMesh;
+	dragon.materialsByMesh_ = resolvedDragonMaterials;
 	dragon.transform.translation.y = 1.f;
 	dragon.transform.translation.x = 1.5f;
 	dragon.transform.scale = glm::vec3(3.f);
 	gameObjects.emplace(dragon.getId(), std::move(dragon));
 #endif
+
+	constexpr uint32_t kNumDragons = 10000;
+	for(uint32_t i = 0; i < kNumDragons; ++i){
+		auto NewDragon = de::GameObject::createGameObject();
+		NewDragon.mesh = sharedDragonMesh;
+		NewDragon.materialsByMesh_ = resolvedDragonMaterials;
+		NewDragon.transform.translation = {
+			0.6f * static_cast<float>(i % 120),
+			0.f,
+			0.6f * static_cast<float>(i / 120) }; 
+		gameObjects.emplace(NewDragon.getId(),std::move(NewDragon));
+	} 
 
 #if BREKFAST_ROOM
 	auto brekfastRoomModel = de::Mesh::loadFromFile(*device_, *geometryPool, "assets/breakfast_room/breakfast_room.obj");
@@ -277,7 +291,7 @@ void Application::initGameObjects() {
 	gameObjects.emplace(brekfastRoom.getId(), std::move(brekfastRoom));
 #endif
 	
-#if 1
+#if 0
 	auto cubeModel = de::Mesh::loadFromFile( *geometryPool, "Models/cube.obj");
 	auto cube = de::GameObject::createGameObject();
 	cube.mesh = std::move(cubeModel->mesh);
