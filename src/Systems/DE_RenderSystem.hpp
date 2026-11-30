@@ -58,12 +58,20 @@ namespace de {
 		void setGeometryPool(const GeometryPool& geometryPool);
 
 		void renderGameObjects(const FrameInfo& frameInfo);
+		void drawControlUI();
 	private:
 		void createPipeline(const vk::Extent2D extent, 
 			const std::span<const vk::DescriptorSetLayout> descriptorSetLayouts,
 			const vk::PipelineCache& cache,
 			vk::Format colorFormat, vk::Format depthFormat);
 		
+		void createGridPipeline(const vk::Extent2D extent, 
+			const std::span<const vk::DescriptorSetLayout> descriptorSetLayouts,
+			const vk::PipelineCache& cache,
+			vk::Format colorFormat, vk::Format depthFormat);
+		void drawGrid(const FrameInfo& frameInfo);
+
+
 		const Device* device_;
 
 		inline static constexpr std::array kSlots{ SetSlot::eGlobal, SetSlot::eTextures,
@@ -88,7 +96,15 @@ namespace de {
 
 		std::unordered_map<const Mesh*, uint32_t> meshToBatch_;   
 		std::vector<std::vector<const GameObject*>> batchObjects_;
-		std::vector<GPUTransformData> scratch_;                   
+		std::vector<GPUTransformData> scratch_;   
+		
+		struct{
+			std::unique_ptr<GraphicsPipeline> pipeline = nullptr;
+			std::unique_ptr<de::Shader> vertexShader = nullptr;
+			std::unique_ptr<de::Shader> fragmentShader = nullptr;
+			bool drawGrid = true;
+
+		} gridData;
 	};
 
 }

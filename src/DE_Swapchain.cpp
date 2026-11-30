@@ -86,9 +86,6 @@ namespace de {
 
 		currentExtent_ = scInfo.imageExtent;
 
-		depthImage_ = createDepthImage(device_, vk::Format::eD32Sfloat, scInfo.imageExtent);
-		depthImageView_ = utl::createImageView(device_.getLogicalDevice(), *depthImage_.image, vk::Format::eD32Sfloat, vk::ImageAspectFlagBits::eDepth);
-
 		swapchain_ = logicalDevice.createSwapchainKHRUnique(scInfo);
 		colorImages_ = logicalDevice.getSwapchainImagesKHR(*swapchain_);
 		imageViews_ = createImageViews(device_, *swapchain_, scInfo.imageFormat);
@@ -97,6 +94,19 @@ namespace de {
 		minImage_ = scInfo.minImageCount;
 		imageCount_ = static_cast<std::uint32_t>(imageViews_.size());
 
+		depthImages_.reserve(imageCount_);
+    	depthImageViews_.reserve(imageCount_);
+
+		for (uint32_t i = 0; i < imageCount_; ++i) {
+        depthImages_.push_back(
+            createDepthImage(device_, vk::Format::eD32Sfloat, currentExtent_));
+
+        depthImageViews_.push_back(
+            utl::createImageView(logicalDevice,
+                *depthImages_.back().image,
+                vk::Format::eD32Sfloat,
+                vk::ImageAspectFlagBits::eDepth));
+    }
 	}
 
 	std::vector<gpuImage> createImages(const de::Device& device,

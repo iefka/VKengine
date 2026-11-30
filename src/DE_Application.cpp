@@ -25,6 +25,7 @@
 #include <array>
 #include <stdexcept>
 #include <cstdint>
+#include <random>
 
 
 // ============================================================================
@@ -190,7 +191,7 @@ void Application::initGameObjects() {
 	auto computeMaterial = std::make_shared<de::Material>(
 		std::move(computeFrames));
 	controlledCamera_ = std::make_unique<de::ControlledCamera>(window_);
-
+#if 1
 	auto smoothVaseModel = de::Mesh::loadFromFile(*geometryPool,"Models/smooth_vase.obj");
 	if (!smoothVaseModel) {
 		std::cout << smoothVaseModel.error();
@@ -206,7 +207,7 @@ void Application::initGameObjects() {
 	smoothVase.transform.translation = { .0f, .0f, 0.f };
 	smoothVase.transform.scale = glm::vec3(3.f);
 	gameObjects.emplace(smoothVase.getId(), std::move(smoothVase));
-
+#endif
 	
 	auto grid = de::Mesh::GridDesc{
 		.resolutionU = 1024,
@@ -214,6 +215,7 @@ void Application::initGameObjects() {
 	auto computeTorusKnotModel = de::Mesh::prepareForComputeMesh(*geometryPool,grid);
 	computeGeometry_ = std::make_unique<de::RuntimeComputeGeometry>(*device_,
 		*geometryPool,computeTorusKnotModel->getPositionInPool(),grid);
+#if 1
 	auto torusKnot = de::GameObject::createGameObject();
 	torusKnot.materialsByMesh_.assign(computeTorusKnotModel->getSubMeshes().size(), computeMaterial);
 	torusKnot.mesh = std::move(computeTorusKnotModel);
@@ -221,7 +223,9 @@ void Application::initGameObjects() {
 	torusKnot.transform.translation.y = 2.3f;
 	gameObjects.emplace(torusKnot.getId(), std::move(torusKnot));
 	
-#if 0
+#endif
+
+#if 1
 	auto galleryModel = de::Mesh::loadFromFile(*geometryPool, "assets/HWY_Galleri/161122_HWY_Galleri.obj");
 	auto gallery = de::GameObject::createGameObject();
 	gallery.mesh = std::move(galleryModel->mesh);
@@ -267,18 +271,6 @@ void Application::initGameObjects() {
 	gameObjects.emplace(dragon.getId(), std::move(dragon));
 #endif
 
-	constexpr uint32_t kNumDragons = 10000;
-	for(uint32_t i = 0; i < kNumDragons; ++i){
-		auto NewDragon = de::GameObject::createGameObject();
-		NewDragon.mesh = sharedDragonMesh;
-		NewDragon.materialsByMesh_ = resolvedDragonMaterials;
-		NewDragon.transform.translation = {
-			0.6f * static_cast<float>(i % 120),
-			0.f,
-			0.6f * static_cast<float>(i / 120) }; 
-		gameObjects.emplace(NewDragon.getId(),std::move(NewDragon));
-	} 
-
 #if BREKFAST_ROOM
 	auto brekfastRoomModel = de::Mesh::loadFromFile(*device_, *geometryPool, "assets/breakfast_room/breakfast_room.obj");
 	auto brekfastRoom = de::GameObject::createGameObject();
@@ -291,15 +283,34 @@ void Application::initGameObjects() {
 	gameObjects.emplace(brekfastRoom.getId(), std::move(brekfastRoom));
 #endif
 	
-#if 0
+#if CUBES
+
+	std::mt19937 rng{ 1337 };                                    
+	std::uniform_real_distribution<float> coord(-154.f, 154.f);    
+	std::uniform_real_distribution<float> height(-70.f, 70.f);     
+	std::uniform_real_distribution<float> yaw(0.f, glm::two_pi<float>());
+	std::uniform_real_distribution<float> scaleDist(0.6f, 0.9f);
+
 	auto cubeModel = de::Mesh::loadFromFile( *geometryPool, "Models/cube.obj");
+	std::shared_ptr<de::Mesh> sharedCubeMesh = std::move(cubeModel->mesh);
 	auto cube = de::GameObject::createGameObject();
-	cube.mesh = std::move(cubeModel->mesh);
-	cube.materialsByMesh_.assign(cube.mesh->getSubMeshes().size(), computeMaterial);
+	cube.mesh = sharedCubeMesh;
+	cube.materialsByMesh_.assign(sharedCubeMesh->getSubMeshes().size(), computeMaterial);
 	cube.transform.rotation.x = glm::radians(180.f);
 	cube.transform.scale = glm::vec3(0.2f);
 	cube.transform.translation = { 1.f, 0.2f, 0.f };
 	gameObjects.emplace(cube.getId(), std::move(cube));
+
+	constexpr uint32_t kNumCubes = 30000;
+	for(uint32_t i = 0; i < kNumCubes; ++i){
+		auto NewCube = de::GameObject::createGameObject();
+		NewCube.mesh = sharedCubeMesh;
+		NewCube.materialsByMesh_.assign(sharedCubeMesh->getSubMeshes().size(), computeMaterial);
+		NewCube.transform.translation = { coord(rng), height(rng), coord(rng) };
+    	NewCube.transform.rotation    = { 0.f, yaw(rng), 0.f };         // поворот вокруг Y
+    	NewCube.transform.scale       = glm::vec3(scaleDist(rng)); 
+		gameObjects.emplace(NewCube.getId(),std::move(NewCube));
+	} 
 
 
 #endif
@@ -392,6 +403,7 @@ void Application::drawUI(){
 
 	ImGui::StyleColorsClassic();
 	ImGui::TextUnformatted(fps.c_str());
+	renderSystem_->drawControlUI();
 	computeGeometry_->drawControlUI();
 
 	//end
@@ -477,7 +489,7 @@ void Application::handleInputs(float deltaTime) {
 }
 
 void Application::updateScene(float deltaTime, float totalTime) {
-
+	
 	computeGeometry_->updateTime(deltaTime);
 	computeTexture_->updateTime(totalTime);
 	controlledCamera_->updateCamera();

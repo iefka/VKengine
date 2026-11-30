@@ -26,18 +26,10 @@ namespace de {
 			model = glm::scale(model, scale);
 			return model;
 		}
-		glm::mat3 normalMatrix()const noexcept {
-
-			glm::mat4 model = glm::mat4(1.0f);
-			model = glm::translate(model, translation);
-			model = glm::rotate(model, rotation.x, glm::vec3(1, 0, 0));
-			model = glm::rotate(model, rotation.y, glm::vec3(0, 1, 0));
-			model = glm::rotate(model, rotation.z, glm::vec3(0, 0, 1));
-			model = glm::scale(model, scale);
-
-			glm::mat3 model3 = glm::mat3(model);
-			return glm::transpose(glm::inverse(model3));
-
+		glm::mat3 normalMatrix(const glm::mat4& model) const noexcept {
+			const glm::mat3 basis{ model };
+			if (scale.x == scale.y && scale.y == scale.z) return basis;     
+			return glm::transpose(glm::inverse(basis));
 		}
 	};
 

@@ -43,9 +43,9 @@ void main() {
     // invocations/draws sharing the same descriptor array, without this
     // qualifier behavior is undefined per GL_EXT_nonuniform_qualifier spec.
     vec4 tex = texture(
-    bindlessTextures[nonuniformEXT(mat.diffuseTextureIndex)],
-    vec2(UVcoord.x, 1.f - UVcoord.y)
-);
+        bindlessTextures[nonuniformEXT(mat.diffuseTextureIndex)],
+        vec2(UVcoord.x, 1.f - UVcoord.y)
+    );
 
     vec3 color = inColor * tex.rgb * mat.diffuseColor.rgb;
 

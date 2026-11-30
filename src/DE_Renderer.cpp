@@ -165,9 +165,9 @@ namespace de {
 			vk::AccessFlagBits::eColorAttachmentWrite,
 			vk::ImageAspectFlagBits::eColor);
 
-		transitionImage(commandBuffer, swapchain_->getDepthImage(),
+		transitionImage(commandBuffer, swapchain_->getDepthImage(imageIndex),
 			vk::ImageLayout::eUndefined, vk::ImageLayout::eDepthAttachmentOptimal,
-			vk::PipelineStageFlagBits::eColorAttachmentOutput, {},
+			vk::PipelineStageFlagBits::eTopOfPipe, {},
 			vk::PipelineStageFlagBits::eEarlyFragmentTests | vk::PipelineStageFlagBits::eLateFragmentTests,
 			vk::AccessFlagBits::eDepthStencilAttachmentRead | vk::AccessFlagBits::eDepthStencilAttachmentWrite,
 			vk::ImageAspectFlagBits::eDepth);
@@ -205,7 +205,7 @@ namespace de {
 				.setLoadOp(depth->loadOp)
 				.setStoreOp(depth->storeOp)
 				.setImageLayout(vk::ImageLayout::eDepthAttachmentOptimal)
-				.setImageView(swapchain_->getDepthView());
+				.setImageView(swapchain_->getDepthView(frameData.imageIndex));
 		}
 
 		const auto renderingInfo = vk::RenderingInfo{}
