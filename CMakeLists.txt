@@ -48,7 +48,20 @@ FetchContent_Declare(
     SYSTEM
 )
 
-FetchContent_MakeAvailable(glm glfw tinyobjloader)
+FetchContent_Declare(
+    fastgltf
+    GIT_REPOSITORY https://github.com/spnda/fastgltf.git
+    GIT_TAG        v1.0.2                # закрепите конкретный тег/коммит
+    SYSTEM
+)
+
+FetchContent_MakeAvailable(glm glfw tinyobjloader fastgltf)
+
+foreach(DE_FASTGLTF_TARGET IN ITEMS fastgltf_simdjson fastgltf_simdutf)
+    if(TARGET ${DE_FASTGLTF_TARGET})
+        target_compile_options(${DE_FASTGLTF_TARGET} PRIVATE -w)
+    endif()
+endforeach()
 
 # ---------------------------------------------------------------------------
 # Vulkan SDK and shader compiler
@@ -98,6 +111,7 @@ target_link_libraries(vulkan_tutorial PRIVATE
     glfw
     tinyobjloader
     Vulkan::Vulkan
+    fastgltf
 )
 
 # ---------------------------------------------------------------------------

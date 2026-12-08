@@ -23,7 +23,6 @@ namespace de {
 		std::string mtlBaseDir;
 	};
 
-	std::expected<BakedMesh, std::string> bakeMeshFromObj(const std::filesystem::path& objFilepath);
-	std::expected<BakedMesh, std::string> loadOrBakeMesh(const std::filesystem::path& objFilepath);
+	std::expected<BakedMesh, std::string> loadOrBakeMesh(const std::filesystem::path& filepath);
 
 }

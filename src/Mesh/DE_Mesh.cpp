@@ -10,9 +10,9 @@
 namespace de {
     std::expected<Mesh::LoadResult, std::string> Mesh::loadFromFile(
         GeometryPool& geometryPool,
-        const std::filesystem::path& objFilepath){
+        const std::filesystem::path& filepath){
 
-        auto baked = loadOrBakeMesh(objFilepath);
+        auto baked = loadOrBakeMesh(filepath);
 
         if (!baked) { return std::unexpected(baked.error()); }
 

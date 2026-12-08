@@ -11,13 +11,13 @@
 #include"glm_config.hpp"
 #include"DE_Memory.hpp"
 #include"DE_GeometryHandle.hpp"
-#include"DE_MeshBaker.hpp"
+#include"Details/DE_MeshBaker.hpp"
 
 namespace de {
 	class Device;
 	class GeometryPool;
 
-	class  Mesh final {
+	class Mesh final {
 	public:
 		
 		struct Vertex {
@@ -52,7 +52,7 @@ namespace de {
 		static std::expected<LoadResult, std::string>
 			loadFromFile(
 				GeometryPool& geometryPool,
-				const std::filesystem::path& objFilepath);
+				const std::filesystem::path& filepath);
 
 
 		struct GridDesc {
