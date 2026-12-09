@@ -4,12 +4,20 @@
 #define TINYOBJLOADER_USE_EXTENSION
 #include<tiny_obj_loader.h>
 
-#include<expected>
-#include<vector>
-#include"glm_config.hpp"
 #include"../DE_ImportersGeneral.hpp"
+#include<expected>
+#include<filesystem>
+#include<vector>
+#include<algorithm>
+#include<cmath>
+#include<ranges>
+#include<unordered_map>
+#include<map>
 
-namespace mesh_baker::importer{
+#include<iostream>
+#include"glm_config.hpp"
+
+namespace de::mesh_baker::importers{
 
      struct GeneratedNormals {
         std::vector<glm::vec3> values;

@@ -1,15 +1,13 @@
-
-
-#include<fastgltf>
-
 #include "DE_MeshBaker.hpp"
 #include"DE_BinaryIO.hpp"
+#include "DE_ImportersGeneral.hpp"
 #include"Utility/DE_Utility.hpp"
 
 #include<filesystem>
 #include<unordered_map>
 #include<map>
 #include<fstream>
+#include<algorithm>
 #include<cstring>
 #include<optional>
 #include<format>
@@ -22,7 +20,7 @@
 #include<expected>
 #include<iostream>
 #include<stdexcept>
-#include<cmath>
+
 
 
 namespace de {
@@ -39,15 +37,6 @@ namespace de {
             std::vector<MaterialRecord> materials;
             std::vector<int32_t> defaultMaterialIDs;
         };
-
-        void copyToFixed(std::array<char, 64>& dst, const std::string& src) {
-            std::memset(dst.data(), 0, dst.size());
-            std::memcpy(dst.data(), src.data(), std::min(src.size(), dst.size() - 1));
-        }
-        void copyToFixed(std::array<char, 128>& dst, const std::string& src) {
-            std::memset(dst.data(), 0, dst.size());
-            std::memcpy(dst.data(), src.data(), std::min(src.size(), dst.size() - 1));
-        }
 
         std::expected<MaterialCacheData, std::string> loadMaterialCache(const std::filesystem::path& path) {
             std::ifstream in(path, std::ios::binary);
@@ -120,60 +109,47 @@ namespace de {
                 matTime > objTime && meshTime > objTime;
         }
 
-       
 
-        std::expected<BakedMesh, std::string> bakeMeshFromGltf(const std::filesystem::path& objFilepath) {
+        using mesh_baker::BakeFn;
+        using mesh_baker::MeshImporter;
 
-
-        }
-         std::expected<BakedMesh, std::string> bakeMeshFromGlb(const std::filesystem::path& objFilepath) {}
-            
-        using BakeFn = std::expected<BakedMesh, std::string>(*)(const std::filesystem::path&);
-
-        struct MeshImporter{
-            std::string_view extension;
-            BakeFn bake;
-            std::string_view nameTwo;
-        };
-
-        constexpr char* kExtentionObj = ".obj";
-        constexpr char* kExtensionGltf = ".gltf";
-        constexpr char* kExtensionGlb = ".glb";
+        constexpr std::string_view kExtensionObj = ".obj";
+        constexpr std::string_view kExtensionGltf = ".gltf";
+        constexpr std::string_view kExtensionGlb = ".glb";
 
         constexpr MeshImporter kSuportedImportFormats[]{
-            {.extension = kExtentionObj, .bake = &bakeMeshFromObj, .nameTwo = "WawefrontObj"},
-            {.extension = kExtensionGltf, .bake = &bakeMeshFromGltf, .nameTwo = "glTF 2.0"},
-            {.extension = kExtensionGlb, .bake = &bakeMeshFromGlb, .nameTwo = "GLB"}
+            {.extension = kExtensionObj, .bake = &mesh_baker::importers::bakeMeshFromObj, .name = "WawefrontObj"},
+            {.extension = kExtensionGltf, .bake = &mesh_baker::importers::bakeMeshFromGltf, .name = "glTF 2.0"},
+            {.extension = kExtensionGlb, .bake = &mesh_baker::importers::bakeMeshFromGlb, .name = "GLB"}
         };
 
-        std::string lowercaseExtension(const std::filesystem::path& path){
+        std::string lowercaseExtension(const std::filesystem::path& path) {
             auto ext = path.extension().string();
-            std::ranges::transform(ext, ext.begin, [](unsigned char c)){
-                   return static_cast<char>(std::tolower(c); )
-                }
-            );
+            std::ranges::transform(ext, ext.begin(), [](unsigned char c) {
+                return static_cast<char>(std::tolower(c));
+            });
             return ext;
         }
 
         std::optional<MeshImporter> findImporter(const std::filesystem::path& path){
             const auto ext = lowercaseExtension(path);
             for(const auto& importer : kSuportedImportFormats){
-                if(importer.extention == ext) {return importer;}
+                if(importer.extension == ext) {return importer;}
             }
             return std::nullopt;
         }
 
-        std::sting materialBaseDir(const std::filesystem::path& path){
+        std::string materialBaseDir(const std::filesystem::path& path){
             
         }
-}
+    }
 
     std::expected<BakedMesh, std::string> loadOrBakeMesh(const std::filesystem::path& filepath) {
         
         auto importer = findImporter(filepath);
         if(!importer){
             return std::unexpected(std::format("unsupported mesh format : \"{0}\", file: {1}",
-                filepath.extension().string(), filepath.string()) )
+                filepath.extension().string(), filepath.string()) );
         }
 
         const std::filesystem::path meshCachePath = filepath.string() + ".mesh";
@@ -193,7 +169,7 @@ namespace de {
                 };
             }
         }
-        auto baked = bakeMeshFromObj(filepath);
+        auto baked = importer->bake(filepath);
         if (!baked) return baked;
 
         if (auto r = saveMeshData(meshCachePath, baked->geometry)) {}

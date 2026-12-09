@@ -5,7 +5,7 @@
 #include"DE_BindlessTextureRegistry.hpp"
 #include"DE_MaterialBuffer.hpp"
 #include"DE_MaterialData.hpp"
-#include"Mesh/DE_MeshBaker.hpp"
+#include"Mesh/Details/DE_MeshBaker.hpp"
 #include"TextureManager.hpp"
 #include"Material.hpp"
 #include"gpu/DE_UploadContext.hpp"
