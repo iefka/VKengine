@@ -225,6 +225,20 @@ void Application::initGameObjects() {
 	
 #endif
 
+
+auto amazonLumberyardBistroModel = de::Mesh::loadFromFile(*geometryPool,"assets/niagara_bistro-master/bistro.gltf");
+	if (!amazonLumberyardBistroModel) {
+		std::cout << amazonLumberyardBistroModel.error();
+	}
+	auto amazonLumberyardBistro = de::GameObject::createGameObject();
+	amazonLumberyardBistro.mesh = std::move(amazonLumberyardBistroModel->mesh);
+	amazonLumberyardBistro.materialsByMesh_ = materialManager_->resolveMaterials(
+		amazonLumberyardBistroModel->materials,
+		amazonLumberyardBistroModel->defaultMaterialIDs,
+		amazonLumberyardBistroModel->mtlBaseDir
+	);
+	gameObjects.emplace(amazonLumberyardBistro.getId(), std::move(amazonLumberyardBistro));
+
 #if 1
 	auto galleryModel = de::Mesh::loadFromFile(*geometryPool, "assets/HWY_Galleri/161122_HWY_Galleri.obj");
 	auto gallery = de::GameObject::createGameObject();

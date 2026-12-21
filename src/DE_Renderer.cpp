@@ -164,7 +164,8 @@ namespace de {
 			vk::PipelineStageFlagBits::eColorAttachmentOutput,
 			vk::AccessFlagBits::eColorAttachmentWrite,
 			vk::ImageAspectFlagBits::eColor);
-
+		
+			
 		transitionImage(commandBuffer, swapchain_->getDepthImage(imageIndex),
 			vk::ImageLayout::eUndefined, vk::ImageLayout::eDepthAttachmentOptimal,
 			vk::PipelineStageFlagBits::eTopOfPipe, {},

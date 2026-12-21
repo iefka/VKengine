@@ -35,7 +35,6 @@ namespace de::mesh_baker {
     namespace importers{
         std::expected<BakedMesh, std::string> bakeMeshFromObj (const std::filesystem::path&);
         std::expected<BakedMesh, std::string> bakeMeshFromGltf(const std::filesystem::path&);
-        std::expected<BakedMesh, std::string> bakeMeshFromGlb (const std::filesystem::path&);
     }
 }
 

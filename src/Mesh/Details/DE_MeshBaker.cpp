@@ -26,7 +26,7 @@
 namespace de {
     namespace{
         constexpr uint32_t kMatCacheMagic = 0x4154414Du;
-        constexpr uint32_t kMatCacheVersion = 3;
+        constexpr uint32_t kMatCacheVersion = 4;
 
         struct MaterialCacheHeader {
             uint32_t magic;
@@ -120,7 +120,7 @@ namespace de {
         constexpr MeshImporter kSuportedImportFormats[]{
             {.extension = kExtensionObj, .bake = &mesh_baker::importers::bakeMeshFromObj, .name = "WawefrontObj"},
             {.extension = kExtensionGltf, .bake = &mesh_baker::importers::bakeMeshFromGltf, .name = "glTF 2.0"},
-            {.extension = kExtensionGlb, .bake = &mesh_baker::importers::bakeMeshFromGlb, .name = "GLB"}
+            {.extension = kExtensionGlb, .bake = &mesh_baker::importers::bakeMeshFromGltf, .name = "GLB"}
         };
 
         std::string lowercaseExtension(const std::filesystem::path& path) {
@@ -140,7 +140,19 @@ namespace de {
         }
 
         std::string materialBaseDir(const std::filesystem::path& path){
-            
+            auto ext = lowercaseExtension(path);
+            for(auto& importer : kSuportedImportFormats){
+                if (importer.extension == kExtensionObj){
+                    return path.parent_path().string();
+                }
+                if (importer.extension == kExtensionGltf 
+                    || importer.extension == kExtensionGlb){
+                    std::filesystem::create_directories(path.parent_path().string() + "/Cache");
+                    return path.parent_path().string() + "/Cache";
+
+                }
+            }
+            return std::string("none");
         }
     }
 
@@ -165,12 +177,14 @@ namespace de {
                     .geometry = std::move(*geometry),
                     .materials = std::move(matCache->materials),
                     .defaultMaterialsIds = std::move(matCache->defaultMaterialIDs),
-                    .mtlBaseDir = filepath.parent_path().string()
+                    .mtlBaseDir = materialBaseDir(filepath)
                 };
             }
         }
         auto baked = importer->bake(filepath);
-        if (!baked) return baked;
+        if (!baked) {
+            return std::unexpected(std::format("({0}) loading failed: {1}", importer->name, baked.error()));
+        }
 
         if (auto r = saveMeshData(meshCachePath, baked->geometry)) {}
 
