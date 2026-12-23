@@ -10,4 +10,4 @@ CMakeUserPresets.json
 *.mesh
 build-vscode-clang64/
 build-vscode-release/
-.vscode
+

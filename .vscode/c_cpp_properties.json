@@ -1,0 +1,18 @@
+{
+    "configurations": [
+        {
+            "name": "Clang64",
+            "compilerPath": "C:/msys64/clang64/bin/clang++.exe",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "${env:VULKAN_SDK}/Include"
+            ],
+            "defines": ["UNICODE", "_UNICODE"],
+            "cStandard": "c17",
+            "cppStandard": "c++23",
+            "intelliSenseMode": "windows-clang-x64",
+            "compileCommands": "${workspaceFolder}/build-vscode-clang64/compile_commands.json"
+        }
+    ],
+    "version": 4
+}

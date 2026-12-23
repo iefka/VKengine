@@ -1,0 +1,29 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Vulkan Engine (Clang64 Debug + LLDB)",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-vscode-clang64/vulkan_tutorial.exe",
+            "cwd": "${workspaceFolder}",
+            "args": [],
+            "env": { "PATH": "C:\\msys64\\clang64\\bin;${env:PATH}" },
+            "terminal": "integrated",
+            "stopOnEntry": false,
+            "preLaunchTask": "Build Vulkan (Clang64 Debug)"
+        },
+        {
+            "name": "Vulkan Engine (Clang64 Release)",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-vscode-release/vulkan_tutorial.exe",
+            "cwd": "${workspaceFolder}",
+            "args": [],
+            "env": { "PATH": "C:\\msys64\\clang64\\bin;${env:PATH}" },
+            "terminal": "integrated",
+            "stopOnEntry": false,
+            "preLaunchTask": "Build Vulkan (Clang64 Release)"
+        }
+    ]
+}
