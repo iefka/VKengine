@@ -303,14 +303,25 @@ namespace de::mesh_baker::importers{
                 MaterialRecord record{};
                 copyToFixed(record.name, material.name);
 
-                const auto& pbr = material.pbrData;
-                record.diffuseColor = {pbr.baseColorFactor.x(),pbr.baseColorFactor.y(),
-                    pbr.baseColorFactor.z()};
-                record.dissolve = pbr.baseColorFactor.w();
-                record.specularColor = {1.f, 1.f, 1.f};
-                record.shininess = std::clamp(1.f - pbr.roughnessFactor, 0.f, 1.f);
-                copyToFixed(record.diffuseTexturePath, texturePath(pbr.baseColorTexture));
-
+                if(material.specularGlossiness){
+                    const auto& sg = *material.specularGlossiness;
+                    record.diffuseColor  = { sg.diffuseFactor.x(), sg.diffuseFactor.y(),
+                                            sg.diffuseFactor.z() };
+                    record.dissolve      = sg.diffuseFactor.w();
+                    record.specularColor = { sg.specularFactor.x(), sg.specularFactor.y(),
+                                            sg.specularFactor.z() };
+                    record.shininess     = sg.glossinessFactor * 512.f;   // Ns, как в .mtl-ветке
+                    copyToFixed(record.diffuseTexturePath, texturePath(sg.diffuseTexture));
+                }
+                else{
+                    const auto& pbr = material.pbrData;
+                    record.diffuseColor = {pbr.baseColorFactor.x(),pbr.baseColorFactor.y(),
+                        pbr.baseColorFactor.z()};
+                    record.dissolve = pbr.baseColorFactor.w();
+                    record.specularColor = {1.f, 1.f, 1.f};
+                    record.shininess = std::clamp(1.f - pbr.roughnessFactor, 0.f, 1.f);
+                    copyToFixed(record.diffuseTexturePath, texturePath(pbr.baseColorTexture));
+                }
                 if(material.normalTexture){
                     copyToFixed(record.normalTexturePath,
                         texturePath(static_cast<const fastgltf::TextureInfo&>
@@ -330,7 +341,9 @@ namespace de::mesh_baker::importers{
             return std::unexpected(std::format("{0}",fastgltf::getErrorMessage(fileData.error())));
         }
 
-        fastgltf::Parser parser{};
+        fastgltf::Parser parser{ 
+            fastgltf::Extensions::KHR_materials_pbrSpecularGlossiness
+            |fastgltf::Extensions::KHR_materials_transmission};
         constexpr auto fGltfOptions = 
         fastgltf::Options::LoadExternalBuffers;
 
