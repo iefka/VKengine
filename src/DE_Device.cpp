@@ -3,6 +3,8 @@
 #include<algorithm>
 #include<unordered_map>
 #include<cstdint>
+#include<print>
+#include<string_view>
 //my
 #include"DE_Instance.hpp"
 
@@ -161,7 +163,8 @@ namespace de{
 		if (it == devices.end()){
 			throw std::runtime_error("No discrete Gpu found");
 		}
-
+		const std::string_view deviceName = it->getProperties().deviceName;
+		std::println("picked device: {0}", deviceName);
 		return *it;
 	}
 

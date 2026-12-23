@@ -225,7 +225,7 @@ void Application::initGameObjects() {
 	
 #endif
 
-
+#if BISTRO
 auto amazonLumberyardBistroModel = de::Mesh::loadFromFile(*geometryPool,"assets/niagara_bistro-master/bistro.gltf");
 	if (!amazonLumberyardBistroModel) {
 		std::cout << amazonLumberyardBistroModel.error();
@@ -239,7 +239,9 @@ auto amazonLumberyardBistroModel = de::Mesh::loadFromFile(*geometryPool,"assets/
 	);
 	gameObjects.emplace(amazonLumberyardBistro.getId(), std::move(amazonLumberyardBistro));
 
-#if 1
+#endif
+
+#if GALLERY
 	auto galleryModel = de::Mesh::loadFromFile(*geometryPool, "assets/HWY_Galleri/161122_HWY_Galleri.obj");
 	auto gallery = de::GameObject::createGameObject();
 	gallery.mesh = std::move(galleryModel->mesh);
@@ -268,7 +270,7 @@ auto amazonLumberyardBistroModel = de::Mesh::loadFromFile(*geometryPool,"assets/
 
 #endif
 
-#if 1
+#if DRAGON
 	auto dragonModel = de::Mesh::loadFromFile(*geometryPool, "assets/dragon/dragon.obj");
 	std::shared_ptr<de::Mesh> sharedDragonMesh = std::move(dragonModel->mesh);
 	auto resolvedDragonMaterials = materialManager_->resolveMaterials(
