@@ -15,7 +15,7 @@
 #include "Material.hpp"
 #include "DE_MaterialData.hpp"
 #include"gpu/DE_UploadContext.hpp"
-
+#include"Scene/DE_SceneLoader.hpp"
 
 #include"third_party/imgui/imgui.h"
 #include"third_party/imgui/backends/imgui_impl_vulkan.h"
@@ -24,8 +24,12 @@
 
 #include <array>
 #include <stdexcept>
+#include <unordered_map>
+#include <filesystem>
+#include <expected>
 #include <cstdint>
 #include <random>
+#include <print>
 
 
 // ============================================================================
@@ -156,6 +160,14 @@ void Application::preparePasses(){
 
 }
 
+namespace {
+	std::string meshErrorMessage(const std::string& path, const std::string& error) {
+		std::error_code ec;
+		return std::format("'{}' (resolved: '{}'): {}",
+			path, std::filesystem::absolute(path, ec).string(), error);
+	}
+}
+
 void Application::initGameObjects() {
 
 	constexpr uint32_t kMaxTextures = 1024u;
@@ -175,6 +187,13 @@ void Application::initGameObjects() {
 	computeFrames.reserve(computeTexture_->getFramesInFlight());
 
 	
+	auto grid = de::Mesh::GridDesc{
+		.resolutionU = 1024,
+		.resolutionV = 1024};
+	auto computeTorusKnotModel = de::Mesh::prepareForComputeMesh(*geometryPool,grid);
+	computeGeometry_ = std::make_unique<de::RuntimeComputeGeometry>(*device_,
+		*geometryPool,computeTorusKnotModel->getPositionInPool(),grid);
+
 	for (uint32_t frame = 0; frame < computeTexture_->getFramesInFlight(); ++frame) {
 		const de::ITextureSource& view = computeTexture_->getTextureSource(frame);
 
@@ -191,146 +210,64 @@ void Application::initGameObjects() {
 	auto computeMaterial = std::make_shared<de::Material>(
 		std::move(computeFrames));
 	controlledCamera_ = std::make_unique<de::ControlledCamera>(window_);
-#if 1
-	auto smoothVaseModel = de::Mesh::loadFromFile(*geometryPool,"Models/smooth_vase.obj");
-	if (!smoothVaseModel) {
-		std::cout << smoothVaseModel.error();
+
+	auto scene = de::loadSceneFile("Scenes/main.scene.json");
+	if(!scene){
+		std::println("[scene] loading skipped: {0}", scene.error());
+		return;
 	}
-	auto smoothVase = de::GameObject::createGameObject();
-	smoothVase.mesh = std::move(smoothVaseModel->mesh);
-	smoothVase.materialsByMesh_ = materialManager_->resolveMaterials(
-		smoothVaseModel->materials,
-		smoothVaseModel->defaultMaterialIDs,
-		smoothVaseModel->mtlBaseDir
-	);
-	smoothVase.transform.rotation.x = glm::radians(180.f);
-	smoothVase.transform.translation = { .0f, .0f, 0.f };
-	smoothVase.transform.scale = glm::vec3(3.f);
-	gameObjects.emplace(smoothVase.getId(), std::move(smoothVase));
-#endif
-	
-	auto grid = de::Mesh::GridDesc{
-		.resolutionU = 1024,
-		.resolutionV = 1024};
-	auto computeTorusKnotModel = de::Mesh::prepareForComputeMesh(*geometryPool,grid);
-	computeGeometry_ = std::make_unique<de::RuntimeComputeGeometry>(*device_,
-		*geometryPool,computeTorusKnotModel->getPositionInPool(),grid);
-#if 1
-	auto torusKnot = de::GameObject::createGameObject();
-	torusKnot.materialsByMesh_.assign(computeTorusKnotModel->getSubMeshes().size(), computeMaterial);
-	torusKnot.mesh = std::move(computeTorusKnotModel);
-	torusKnot.transform.scale = glm::vec3(0.1f);
-	torusKnot.transform.translation.y = 2.3f;
-	gameObjects.emplace(torusKnot.getId(), std::move(torusKnot));
-	
-#endif
 
-#if BISTRO
-auto amazonLumberyardBistroModel = de::Mesh::loadFromFile(*geometryPool,"assets/niagara_bistro-master/bistro.gltf");
-	if (!amazonLumberyardBistroModel) {
-		std::cout << amazonLumberyardBistroModel.error();
+	struct LoadedMesh{
+		std::shared_ptr<de::Mesh> mesh;
+		std::vector<std::shared_ptr<de::Material>> materials; 
+	};
+	std::unordered_map<std::string, LoadedMesh> meshCache;
+
+	auto loadMesh = [&](const std::string& meshPath)
+		-> std::expected<const LoadedMesh*, std::string>{
+
+		if(auto it = meshCache.find(meshPath); it != meshCache.end()){
+			return &it->second;
+		}
+		auto model = de::Mesh::loadFromFile(*geometryPool, meshPath);
+		if(!model){
+			std::error_code ec;
+			return std::unexpected( meshErrorMessage(meshPath, model.error()));
+		}
+		auto materials = materialManager_->resolveMaterials(
+			model->materials, model->defaultMaterialIDs, model->mtlBaseDir
+		);
+		auto[it, inserted] = meshCache.try_emplace(meshPath, LoadedMesh{
+			.mesh = std::shared_ptr<de::Mesh>(std::move(model->mesh)),
+			.materials = std::move(materials)
+		});
+		return &it->second;
+	};
+
+	for(const auto& desc : scene->objects){
+		auto loaded = loadMesh(desc.meshPath);
+		if(!loaded){
+			std::println("[scene] object skipped '{0}': {1}",
+				desc.name, loaded.error()
+			);
+			continue;
+		}
+		
+		auto object = de::GameObject::createGameObject();
+		object.mesh = (*loaded)->mesh;
+		object.materialsByMesh_ = desc.hasComputeMaterial ?
+			std::vector<std::shared_ptr<de::Material>>(
+				object.mesh->getSubMeshes().size(), computeMaterial)
+			:(*loaded)->materials;
+
+		object.transform.translation = desc.transform.translation;
+		object.transform.rotation = glm::radians(desc.transform.rotationDeg);
+		object.transform.scale = desc.transform.scale;
+		gameObjects.emplace(object.getId(), std::move(object));
 	}
-	auto amazonLumberyardBistro = de::GameObject::createGameObject();
-	amazonLumberyardBistro.mesh = std::move(amazonLumberyardBistroModel->mesh);
-	amazonLumberyardBistro.materialsByMesh_ = materialManager_->resolveMaterials(
-		amazonLumberyardBistroModel->materials,
-		amazonLumberyardBistroModel->defaultMaterialIDs,
-		amazonLumberyardBistroModel->mtlBaseDir
-	);
-	gameObjects.emplace(amazonLumberyardBistro.getId(), std::move(amazonLumberyardBistro));
 
-#endif
-
-#if GALLERY
-	auto galleryModel = de::Mesh::loadFromFile(*geometryPool, "assets/HWY_Galleri/161122_HWY_Galleri.obj");
-	auto gallery = de::GameObject::createGameObject();
-	gallery.mesh = std::move(galleryModel->mesh);
-	gallery.materialsByMesh_ = materialManager_->resolveMaterials(
-		galleryModel->materials,
-		galleryModel->defaultMaterialIDs,
-		galleryModel->mtlBaseDir
-	);
-	gallery.transform.translation.y = -1.f;
-	gallery.transform.rotation.x = glm::radians(-90.f);
-	gameObjects.emplace(gallery.getId(), std::move(gallery));
-#endif
-
-#if BEDROOM
-	auto bedroomModel = de::Mesh::loadFromFile(*device_, *geometryPool, "assets/bedroom/iscv2.obj");
-	auto bedroom = de::GameObject::createGameObject();
-	bedroom.mesh = std::move(bedroomModel->mesh);
-	bedroom.materialsByMesh_ = materialManager_->resolveMaterials(
-		bedroomModel->materials,
-		bedroomModel->defaultMaterialIDs,
-		bedroomModel->mtlBaseDir
-	);
-	bedroom.transform.scale = glm::vec3(0.2f);
-	bedroom.transform.rotation.x = glm::radians(-90.f);
-	gameObjects.emplace(bedroom.getId(), std::move(bedroom));
-
-#endif
-
-#if DRAGON
-	auto dragonModel = de::Mesh::loadFromFile(*geometryPool, "assets/dragon/dragon.obj");
-	std::shared_ptr<de::Mesh> sharedDragonMesh = std::move(dragonModel->mesh);
-	auto resolvedDragonMaterials = materialManager_->resolveMaterials(
-		dragonModel->materials,
-		dragonModel->defaultMaterialIDs,
-		dragonModel->mtlBaseDir
-	);
-	auto dragon = de::GameObject::createGameObject();
-	dragon.mesh = sharedDragonMesh;
-	dragon.materialsByMesh_ = resolvedDragonMaterials;
-	dragon.transform.translation.y = 1.f;
-	dragon.transform.translation.x = 1.5f;
-	dragon.transform.scale = glm::vec3(3.f);
-	gameObjects.emplace(dragon.getId(), std::move(dragon));
-#endif
-
-#if BREKFAST_ROOM
-	auto brekfastRoomModel = de::Mesh::loadFromFile(*device_, *geometryPool, "assets/breakfast_room/breakfast_room.obj");
-	auto brekfastRoom = de::GameObject::createGameObject();
-	brekfastRoom.mesh = std::move(brekfastRoomModel->mesh);
-	brekfastRoom.materialsByMesh_ = materialManager_->resolveMaterials(
-		brekfastRoomModel->materials,
-		brekfastRoomModel->defaultMaterialIDs,
-		brekfastRoomModel->mtlBaseDir
-	);
-	gameObjects.emplace(brekfastRoom.getId(), std::move(brekfastRoom));
-#endif
-	
-#if CUBES
-
-	std::mt19937 rng{ 1337 };                                    
-	std::uniform_real_distribution<float> coord(-154.f, 154.f);    
-	std::uniform_real_distribution<float> height(-70.f, 70.f);     
-	std::uniform_real_distribution<float> yaw(0.f, glm::two_pi<float>());
-	std::uniform_real_distribution<float> scaleDist(0.6f, 0.9f);
-
-	auto cubeModel = de::Mesh::loadFromFile( *geometryPool, "Models/cube.obj");
-	std::shared_ptr<de::Mesh> sharedCubeMesh = std::move(cubeModel->mesh);
-	auto cube = de::GameObject::createGameObject();
-	cube.mesh = sharedCubeMesh;
-	cube.materialsByMesh_.assign(sharedCubeMesh->getSubMeshes().size(), computeMaterial);
-	cube.transform.rotation.x = glm::radians(180.f);
-	cube.transform.scale = glm::vec3(0.2f);
-	cube.transform.translation = { 1.f, 0.2f, 0.f };
-	gameObjects.emplace(cube.getId(), std::move(cube));
-
-	constexpr uint32_t kNumCubes = 30000;
-	for(uint32_t i = 0; i < kNumCubes; ++i){
-		auto NewCube = de::GameObject::createGameObject();
-		NewCube.mesh = sharedCubeMesh;
-		NewCube.materialsByMesh_.assign(sharedCubeMesh->getSubMeshes().size(), computeMaterial);
-		NewCube.transform.translation = { coord(rng), height(rng), coord(rng) };
-    	NewCube.transform.rotation    = { 0.f, yaw(rng), 0.f };         // поворот вокруг Y
-    	NewCube.transform.scale       = glm::vec3(scaleDist(rng)); 
-		gameObjects.emplace(NewCube.getId(),std::move(NewCube));
-	} 
-
-
-#endif
-
+	std::println("[scene] objects={} fields={} uniqueMeshes={}",
+    	scene->objects.size(), scene->fields.size(), meshCache.size());
 
 	std::vector<glm::vec3> lightColors{
 	  {1.f, .1f, .1f},
@@ -338,7 +275,7 @@ auto amazonLumberyardBistroModel = de::Mesh::loadFromFile(*geometryPool,"assets/
 	  {.1f, 1.f, .1f},
 	  {1.f, 1.f, .1f},
 	  {.1f, 1.f, 1.f},
-	  {1.f, 1.f, 1.f}  //
+	  {1.f, 1.f, 1.f} 
 	};
 
 	for (size_t i = 0; i < lightColors.size(); i++) {
