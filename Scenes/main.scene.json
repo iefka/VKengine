@@ -1,0 +1,30 @@
+{
+  "version": 1,
+
+  "objects": [
+    { "name": "smooth_vase", "mesh": "Models/smooth_vase.obj", "enabled": false,
+      "transform": { "rotationDeg": [180, 0, 0], "scale": 3.0 } },
+
+    { "name": "bistro", "mesh": "assets/niagara_bistro-master/bistro.gltf", "enabled": true,
+        "transform": { "translation": [16, 0, -5]} },
+
+    { "name": "gallery", "mesh": "assets/HWY_Galleri/161122_HWY_Galleri.obj", "enabled": false,
+      "transform": { "translation": [0, -1, 0], "rotationDeg": [-90, 0, 0] } },
+
+    { "name": "dragon", "mesh": "assets/dragon/dragon.obj", "enabled": false,
+      "transform": { "translation": [1.5, 1.0, 0], "scale": 3.0 } },
+
+    { "name": "bedroom", "mesh": "assets/bedroom/iscv2.obj", "enabled": false,
+      "transform": { "rotationDeg": [-90, 0, 0], "scale": 0.2 } },
+
+    { "name": "breakfast_room", "mesh": "assets/breakfast_room/breakfast_room.obj", "enabled": false },
+
+    { "name": "cube_hero", "mesh": "Models/cube.obj", "enabled": false, "material": "compute",
+      "transform": { "translation": [1, 0.2, 0], "rotationDeg": [180, 0, 0], "scale": 0.2 } }
+  ],
+
+  "instanceFields": [
+    { "name": "cubes", "enabled": false, "mesh": "Models/cube.obj", "count": 30000, "seed": 1337,
+      "bounds": [154, 70, 154], "scaleRange": [0.6, 0.9], "material": "compute" }
+  ]
+}
