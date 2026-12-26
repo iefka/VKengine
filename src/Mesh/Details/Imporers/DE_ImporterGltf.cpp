@@ -366,7 +366,7 @@ namespace de::mesh_baker::importers{
 
         auto imagePaths = prepareImages(asset, path);
         if(!imagePaths){
-            std::unexpected(imagePaths.error());
+            return std::unexpected(imagePaths.error());
         }
         auto materials = buildMaterials(asset, *imagePaths);
 

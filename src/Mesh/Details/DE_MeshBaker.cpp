@@ -20,6 +20,7 @@
 #include<expected>
 #include<iostream>
 #include<stdexcept>
+#include<print>
 
 
 
@@ -140,18 +141,9 @@ namespace de {
         }
 
         std::string materialBaseDir(const std::filesystem::path& path){
-            auto ext = lowercaseExtension(path);
-            for(auto& importer : kSuportedImportFormats){
-                if (importer.extension == kExtensionObj){
-                    return path.parent_path().string();
-                }
-                if (importer.extension == kExtensionGltf 
-                    || importer.extension == kExtensionGlb){
-                    return path.parent_path().string();
-
-                }
-            }
-            return std::string("none");
+        
+            return path.parent_path().string();
+                
         }
     }
 

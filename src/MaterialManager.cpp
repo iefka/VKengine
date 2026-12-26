@@ -99,15 +99,17 @@ namespace de {
 		gpuData.specularColor = glm::vec4(specularColor, shininess);
 		gpuData.diffuseTexIndex = diffuseTexIndex;
 
+		std::shared_ptr<ITextureSource> normalTexture;
 		if (!normalTexName.empty()) {
-			std::shared_ptr<Texture> normalTexture =
+			auto nTex =
 				textureManager_->getTexture(resolveTexturePath(mtlBaseDir, normalTexName),upload_);
 			gpuData.normalTexIndex = bindlessRegistry_.registerTexture(*normalTexture);
+			normalTexture = std::move(nTex);
 		}
 		// иначе normalTexIndex остаётся kInvalidTextureIndex (дефолт в GPUMaterialData)
 
 		const uint32_t materialIndex = materialBuffer_.upload(upload_, gpuData);
-		sharedMaterial = std::make_shared<Material>(texture, materialIndex);
+		sharedMaterial = std::make_shared<Material>(texture, normalTexture , materialIndex);
 
 		it->second = sharedMaterial;
 		return sharedMaterial;
