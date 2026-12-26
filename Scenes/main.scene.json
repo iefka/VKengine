@@ -5,8 +5,23 @@
     { "name": "smooth_vase", "mesh": "Models/smooth_vase.obj", "enabled": false,
       "transform": { "rotationDeg": [180, 0, 0], "scale": 3.0 } },
 
-    { "name": "bistro", "mesh": "assets/niagara_bistro-master/bistro.gltf", "enabled": true,
+    { "name": "bistro", "mesh": "assets/niagara_bistro-master/bistro.gltf", "enabled": false,
         "transform": { "translation": [16, 0, -5]} },
+
+    { "name": "autumn_forest_wooden_house", "mesh": "assets/autumn_forest_wooden_house/scene.gltf", "enabled": false,
+        "transform": { "translation": [50, -3, 0], "scale": 1.0}  },
+
+    { "name": "after_the_rain", "mesh": "assets/After_The_Rain/scene.gltf", "enabled": true,
+        "transform": { "translation": [-8, 0, 0]} },
+
+    { "name": "porche_911", "mesh": "assets/porsche_911_turbo/scene.gltf", "enabled": false,
+        "transform": { "translation": [0, 0, 0]} },
+
+    { "name": "sifi_girl_obj", "mesh": "assets/scifi_girl_v.01_obj/girl_complete_03.obj", "enabled": true,
+        "transform": { "translation": [0, 0, 2], "scale": 0.2} },
+
+    { "name": "sifi_girl", "mesh": "assets/scifi_girl_v.01/scene.gltf", "enabled": true,
+        "transform": { "translation": [0, 0, 0]} },
 
     { "name": "gallery", "mesh": "assets/HWY_Galleri/161122_HWY_Galleri.obj", "enabled": false,
       "transform": { "translation": [0, -1, 0], "rotationDeg": [-90, 0, 0] } },

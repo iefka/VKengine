@@ -69,8 +69,11 @@ void main() {
   }
 
 
-   //vec2 checkerUV = UVcoord * 10.0; // scale: try 4, 10, 20 to match tile density
-   //float checker = mod(floor(checkerUV.x) + floor(checkerUV.y), 2.0);
-   outColor = vec4(diffuseLight * color + specularLight, 1.0);
+    //vec2 checkerUV = UVcoord * 10.0; // scale: try 4, 10, 20 to match tile density
+    //float checker = mod(floor(checkerUV.x) + floor(checkerUV.y), 2.0);
+    //outColor = vec4(fract(UVcoord), 0.0, 1.0);
+   //outColor = vec4(surfaceNormal * 0.5 + 0.5, 1.0);
    //outColor = vec4(tex.rgb, 1.0);
+    //outColor = vec4(UVcoord, 0.0, 1.0);   // u→R, v→G, синий канал всегда 1
+    outColor = vec4(diffuseLight * color + specularLight, 1.0); // main 
 }

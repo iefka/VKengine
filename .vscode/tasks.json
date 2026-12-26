@@ -4,7 +4,7 @@
         {
             "label": "Configure Vulkan (Clang64 Debug)",
             "type": "process",
-            "command": "cmake",
+            "command": "C:\\Program Files\\CMake\\bin\\cmake.exe",
             "args": ["--preset", "clang-debug"],
             "options": { "cwd": "${workspaceFolder}", "env": { "PATH": "C:\\msys64\\clang64\\bin;${env:PATH}" } },
             "problemMatcher": []
@@ -12,7 +12,7 @@
         {
             "label": "Configure Vulkan (Clang64 Release)",
             "type": "process",
-            "command": "cmake",
+            "command": "C:\\Program Files\\CMake\\bin\\cmake.exe",
             "args": ["--preset", "clang-release"],
             "options": { "cwd": "${workspaceFolder}", "env": { "PATH": "C:\\msys64\\clang64\\bin;${env:PATH}" } },
             "problemMatcher": []
@@ -20,7 +20,7 @@
         {
             "label": "Build Vulkan (Clang64 Debug)",
             "type": "process",
-            "command": "cmake",
+            "command": "C:\\Program Files\\CMake\\bin\\cmake.exe",
             "args": ["--build", "--preset", "clang-debug"],
             "options": { "cwd": "${workspaceFolder}", "env": { "PATH": "C:\\msys64\\clang64\\bin;${env:PATH}" } },
             "group": { "kind": "build", "isDefault": true },
@@ -29,7 +29,7 @@
         {
             "label": "Build Vulkan (Clang64 Release)",
             "type": "process",
-            "command": "cmake",
+            "command": "C:\\Program Files\\CMake\\bin\\cmake.exe",
             "args": ["--build", "--preset", "clang-release"],
             "options": { "cwd": "${workspaceFolder}", "env": { "PATH": "C:\\msys64\\clang64\\bin;${env:PATH}" } },
             "group": "build",
