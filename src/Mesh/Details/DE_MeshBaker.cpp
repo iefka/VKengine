@@ -26,7 +26,7 @@
 namespace de {
     namespace{
         constexpr uint32_t kMatCacheMagic = 0x4154414Du;
-        constexpr uint32_t kMatCacheVersion = 4;
+        constexpr uint32_t kMatCacheVersion = 5;
 
         struct MaterialCacheHeader {
             uint32_t magic;
@@ -147,8 +147,7 @@ namespace de {
                 }
                 if (importer.extension == kExtensionGltf 
                     || importer.extension == kExtensionGlb){
-                    std::filesystem::create_directories(path.parent_path().string() + "/Cache");
-                    return path.parent_path().string() + "/Cache";
+                    return path.parent_path().string();
 
                 }
             }

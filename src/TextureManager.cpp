@@ -6,24 +6,11 @@
 
 
 namespace de {
-    std::shared_ptr<Texture> TextureManager::getTexture(std::string texturePath, UploadContext& upload){
-
-        //trying implace element
-        auto [it,success] = cache_.try_emplace(texturePath);
-
-        //creating shared ptr if it value dosent exist then pointer == nullptr
-        std::shared_ptr texture = it->second.lock();
-
-        //checking if nullptr
-        if (!texture) {
-            //if nullptr creating Texture
-            texture = std::make_shared<Texture>(texturePath, device_, upload);
-
-            //asign texture to manager element
-            it->second = texture;
+     std::shared_ptr<Texture> TextureManager::getTexture(std::string texturePath, UploadContext& upload){
+        auto [it, inserted] = cache_.try_emplace(std::move(texturePath));
+        if (!it->second) {
+            it->second = std::make_shared<Texture>(it->first, device_, upload);
         }
-        
-        //return shared ptr
-        return texture;
+        return it->second;
     }
 }

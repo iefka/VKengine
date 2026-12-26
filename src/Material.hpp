@@ -20,6 +20,13 @@ namespace de {
         Material(std::shared_ptr<ITextureSource> texture, uint32_t materialIndex)
             : texture_{ std::move(texture) }, materialIndex_{ materialIndex } {}
 
+        Material(std::shared_ptr<ITextureSource> texture,
+               std::shared_ptr<ITextureSource> normalTexture,
+               uint32_t materialIndex)
+          : texture_{ std::move(texture) },
+            normalTexture_{ std::move(normalTexture) },
+            materialIndex_{ materialIndex } {}
+
         // Used for materials with a different GPU material index per frame.
         // The underlying compute textures must be kept alive by their owner.
         explicit Material(std::vector<FrameBinding> frames)
@@ -43,6 +50,7 @@ namespace de {
 
     private:
         std::shared_ptr<ITextureSource> texture_;
+        std::shared_ptr<ITextureSource> normalTexture_;    
         uint32_t materialIndex_ = 0;
         std::vector<FrameBinding> frames_;
     };

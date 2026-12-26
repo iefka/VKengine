@@ -19,7 +19,7 @@ namespace de {
 		std::shared_ptr<Texture> getTexture(std::string texturePath,UploadContext& upload);
 
 	private:
-		std::unordered_map<std::string, std::weak_ptr<Texture>> cache_;
+		std::unordered_map<std::string, std::shared_ptr<Texture>> cache_;
 
 		const Device& device_;
 	};
