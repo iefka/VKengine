@@ -103,7 +103,7 @@ namespace de {
 		if (!normalTexName.empty()) {
 			auto nTex =
 				textureManager_->getTexture(resolveTexturePath(mtlBaseDir, normalTexName),upload_);
-			gpuData.normalTexIndex = bindlessRegistry_.registerTexture(*normalTexture);
+			gpuData.normalTexIndex = bindlessRegistry_.registerTexture(*nTex);
 			normalTexture = std::move(nTex);
 		}
 		// иначе normalTexIndex остаётся kInvalidTextureIndex (дефолт в GPUMaterialData)

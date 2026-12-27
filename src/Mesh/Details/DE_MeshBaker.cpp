@@ -141,7 +141,6 @@ namespace de {
         }
 
         std::string materialBaseDir(const std::filesystem::path& path){
-        
             return path.parent_path().string();
                 
         }
