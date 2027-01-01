@@ -34,7 +34,7 @@ namespace de::mesh_baker::importers{
     namespace{
         constexpr std::string_view kAttrPosition = "POSITION";
         constexpr std::string_view kAttrNormal = "NORMAL";
-        constexpr std::string_view kAttrTexCoord = "TEXCOORD_0";
+        constexpr std::string_view kAttrTexCoord = "TEXCOORD_";
         constexpr std::string_view kAttrColor = "COLOR_0";
 
         struct PrimitiveStreams{

@@ -15,7 +15,7 @@ namespace de {
 
 	namespace {
 			
-			constexpr const char* kDefaultTexturePath = "Materials/Textures/Default.jpg";
+			constexpr const char* kDefaultTexturePath = "Materials/Textures/Default.png";
 
 			const std::string& pickNormalTexture(const tinyobj::material_t& material) {
 				return material.normal_texname.empty() ? material.bump_texname : material.normal_texname;
