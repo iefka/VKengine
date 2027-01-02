@@ -87,10 +87,11 @@ namespace de::mesh_baker::importers{
                 );
             }
                 
-            std::string_view uvSetNum = kAttrTexCoord + std::to_string(diffuseUvSet(prim));
+            const std::string uvSetNum = std::string(kAttrTexCoord) 
+                + std::to_string(diffuseUvSet(prim));
             stream.count = static_cast<uint32_t>(stream.positions.size());
             stream.normals = loadAttribute<glm::vec3>(asset, prim, kAttrNormal);
-            stream.uvs =  loadAttribute<glm::vec2>(asset, prim,kAttrTexCoord + uvSetNum );
+            stream.uvs =  loadAttribute<glm::vec2>(asset, prim, uvSetNum);
             stream.colors = loadAttribute<glm::vec4>(asset, prim, kAttrColor);
 
             auto checkCount = [&](const std::string_view name, const std::size_t actual) ->
