@@ -229,7 +229,7 @@ namespace de::mesh_baker::importers{
                         if (idx.texcoord_index >= 0) {
                             key.uv = {
                                 attrib.texcoords[2 * idx.texcoord_index + 0],
-                                attrib.texcoords[2 * idx.texcoord_index + 1]
+                                1.f - attrib.texcoords[2 * idx.texcoord_index + 1]
                             };
                         }
 
