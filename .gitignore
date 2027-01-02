@@ -8,6 +8,7 @@ CMakeUserPresets.json
 *.user
 *.matCache
 *.mesh
+*.scene.json
 build-vscode-clang64/
 build-vscode-release/
 
