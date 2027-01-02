@@ -64,6 +64,21 @@ namespace de::mesh_baker::importers{
             const fastgltf::Primitive& prim,
             const std::string& meshName){
                 
+
+             auto diffuseUvSet = [&](const fastgltf::Primitive& prim) -> std::size_t{
+                    if(!prim.materialIndex || *prim.materialIndex >= asset.materials.size()){
+                        return 0;
+                    }
+                    const auto& m = asset.materials[*prim.materialIndex];
+                    std::size_t set = 0;
+                    if(m.specularGlossiness && m.specularGlossiness->diffuseTexture){
+                        set = m.specularGlossiness->diffuseTexture->texCoordIndex;
+                    }else if(m.pbrData.baseColorTexture){
+                        set = m.pbrData.baseColorTexture->texCoordIndex;
+                    }
+                    return set;
+                };
+
             PrimitiveStreams stream{};
             stream.positions = loadAttribute<glm::vec3>(asset, prim, kAttrPosition);
             if(stream.positions.empty()){
@@ -71,9 +86,11 @@ namespace de::mesh_baker::importers{
                     "primitive without POSITION in mesh: {0}", meshName)
                 );
             }
+                
+            std::string_view uvSetNum = kAttrTexCoord + std::to_string(diffuseUvSet(prim));
             stream.count = static_cast<uint32_t>(stream.positions.size());
             stream.normals = loadAttribute<glm::vec3>(asset, prim, kAttrNormal);
-            stream.uvs =  loadAttribute<glm::vec2>(asset, prim,kAttrTexCoord);
+            stream.uvs =  loadAttribute<glm::vec2>(asset, prim,kAttrTexCoord + uvSetNum );
             stream.colors = loadAttribute<glm::vec4>(asset, prim, kAttrColor);
 
             auto checkCount = [&](const std::string_view name, const std::size_t actual) ->
@@ -435,7 +452,7 @@ namespace de::mesh_baker::importers{
                     ++skippedPrimitives;
                     continue;
                 }
-                
+
                 auto streams = loadStreams(asset, prim, mesh.name);
                 if(!streams){
                     return std::unexpected(streams.error());
